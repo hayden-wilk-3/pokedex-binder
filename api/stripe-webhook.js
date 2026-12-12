@@ -1,8 +1,10 @@
 // POST /api/stripe-webhook
-// Stripe calls this after payments and subscription changes. The signature is verified
-// against STRIPE_WEBHOOK_SECRET before anything is trusted, and each event is processed once.
+// Stripe calls this after payments and subscription changes. The signature is verified against
+// STRIPE_WEBHOOK_SECRET on the raw body before anything is trusted. Each event is recorded once,
+// and every handler re-fetches the current object from Stripe, so duplicates and out-of-order
+// deliveries are harmless.
 import { env, json, stripe, supabaseAdmin } from "./_lib/server.js";
-import { handleStripeEvent } from "./_lib/billing.js";
+import { RetryableError, handleStripeEvent } from "./_lib/billing.js";
 
 export async function POST(request) {
   const signature = request.headers.get("stripe-signature");
@@ -28,12 +30,19 @@ export async function POST(request) {
   }
 
   try {
-    const result = await handleStripeEvent(db, stripe(), event);
+    const result = await handleStripeEvent(db, stripe(), event, {
+      monthlyPriceId: env("STRIPE_PRICE_MONTHLY", { optional: true }),
+      lifetimePriceId: env("STRIPE_PRICE_LIFETIME", { optional: true }),
+    });
     console.log("stripe", event.type, event.id, JSON.stringify(result));
     return json({ received: true });
   } catch (e) {
-    // Forget the event so Stripe's automatic retry can process it again.
+    // Forget the event so Stripe's automatic retry processes it again.
     await db.from("stripe_events").delete().eq("id", event.id);
+    if (e instanceof RetryableError) {
+      console.warn("Webhook not ready, Stripe will retry", event.type, event.id, e.message);
+      return json({ error: "Not ready yet." }, 503);
+    }
     console.error("Webhook handling failed", event.type, event.id, e);
     return json({ error: "Handler failed." }, 500);
   }

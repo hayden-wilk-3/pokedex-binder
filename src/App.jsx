@@ -481,7 +481,18 @@ export default function App() {
             onData={() => setDataOpen(true)}
             onClose={() => setIsOpen(false)}
             banner={
-              !isPro && cards.length >= FREE_CARD_LIMIT - 3 ? (
+              ["past_due", "unpaid"].includes(profile?.subscription_status) && !profile?.lifetime ? (
+                <div className="preview-banner">
+                  <span>Your last Pro payment didn't go through.</span>
+                  <button
+                    type="button"
+                    className="btn primary small"
+                    onClick={() => manage().catch((e) => notify(e.message))}
+                  >
+                    Update card
+                  </button>
+                </div>
+              ) : !isPro && cards.length >= FREE_CARD_LIMIT - 3 ? (
                 <div className="preview-banner">
                   <span>
                     {cards.length} of {FREE_CARD_LIMIT} free pockets used.

@@ -39,7 +39,13 @@ tests/                       webhook/billing tests and a mock for UI testing
 - **Users can't make themselves Pro.** Billing columns on `profiles` can be written only by the server
   (service-role key) from the Stripe webhook. Signed-in users may update only their `currency`.
 - **The 15-card limit is enforced by a database trigger**, so it can't be bypassed from the browser.
-- **The webhook verifies Stripe's signature** and records each event id so retries are processed once.
+- **The webhook verifies Stripe's signature** and records each event id so retries are processed once. Every
+  handler re-fetches the Checkout Session or Subscription from Stripe instead of trusting the event payload,
+  so late, duplicate or out-of-order events can't leave stale Pro status. Lifetime purchases are checked
+  against the lifetime price before unlocking, and events that arrive before a profile exists return 503 so
+  Stripe retries them.
+- **Stripe calls use idempotency keys** where a retry could otherwise duplicate work (customer creation,
+  cancelling a monthly plan after a lifetime purchase).
 - **Pro features are checked on the server** (`/api/export`, `/api/refresh-prices`), not just hidden in the UI.
 
 `supabase/schema.sql` was tested against PostgreSQL 16 with a mock of Supabase's `auth` and `storage` schemas:
@@ -149,9 +155,10 @@ Now go back to Supabase step 1.5 and Google step 2.2 and put in your real `https
    event destination**, choose **Webhook endpoint**).
 2. **Endpoint URL:** `https://your-app.vercel.app/api/stripe-webhook`
 3. **Events:**
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
    `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
-   `customer.subscription.paused`, `customer.subscription.resumed`, `charge.refunded`
+   `customer.subscription.paused`, `customer.subscription.resumed`,
+   `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `charge.refunded`
 4. Save, reveal the **Signing secret** (`whsec_...`) and add it to Vercel, then redeploy:
 
 ```bash
