@@ -10,7 +10,7 @@ import { Footer, LegalModal } from "./components/Legal.jsx";
 import { SLOTS_PER_PAGE, makeFormatter, saveFile, seedState, stats as statsOf } from "./lib/collection.js";
 import { CONFIGURED, FREE_CARD_LIMIT } from "./lib/config.js";
 import { ImageContext, resolveWith } from "./lib/images.js";
-import { supabase } from "./lib/supabase.js";
+import { CONFIG_ERROR, supabase } from "./lib/supabase.js";
 import * as cloud from "./lib/cloud.js";
 
 const PRICE_BATCH = 20;
@@ -415,7 +415,7 @@ export default function App() {
     return (
       <div className="wrap">
         <Landing
-          configured={CONFIGURED}
+          configured={CONFIGURED && !CONFIG_ERROR}
           onSignUp={() => setScreen("signup")}
           onSignIn={() => setScreen("signin")}
           onPreview={() => {

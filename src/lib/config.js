@@ -1,8 +1,8 @@
 // Public settings, read from VITE_* environment variables at build time.
 const e = import.meta.env;
 
-export const SUPABASE_URL = e.VITE_SUPABASE_URL || "";
-export const SUPABASE_ANON_KEY = e.VITE_SUPABASE_ANON_KEY || "";
+export const SUPABASE_URL = String(e.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+export const SUPABASE_ANON_KEY = String(e.VITE_SUPABASE_ANON_KEY || "").trim();
 export const CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 export const APP_NAME = e.VITE_APP_NAME || "Collector's Binder";

@@ -1,5 +1,6 @@
 import { APP_NAME, FREE_CARD_LIMIT } from "../lib/config.js";
 import { HAS_SEED } from "../lib/collection.js";
+import { CONFIG_ERROR } from "../lib/supabase.js";
 
 function Emblem() {
   return (
@@ -40,7 +41,7 @@ export function Landing({ onSignUp, onSignIn, onPreview, configured }) {
       </div>
       {!configured && (
         <p className="welcome-err" role="alert">
-          This copy of the app isn't connected to a database yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+          This copy of the app isn't connected to its database yet. {CONFIG_ERROR}
         </p>
       )}
     </section>
