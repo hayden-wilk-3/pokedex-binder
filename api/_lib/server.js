@@ -2,6 +2,7 @@
 // Files and folders that start with "_" are not exposed as routes by Vercel.
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
+import { normalizeSupabaseUrl } from "../../src/lib/supabaseUrl.js";
 
 export const FREE_CARD_LIMIT = 15;
 
@@ -22,7 +23,13 @@ let admin;
 /** Supabase client with the service-role key: bypasses RLS, so use it only on the server. */
 export function supabaseAdmin() {
   if (!admin) {
-    admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+    let url;
+    try {
+      url = normalizeSupabaseUrl(env("SUPABASE_URL"));
+    } catch (e) {
+      throw new HttpError(500, `SUPABASE_URL ${e.message}.`);
+    }
+    admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY").trim(), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
   }

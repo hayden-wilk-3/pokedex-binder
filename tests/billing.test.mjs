@@ -162,3 +162,14 @@ const ev69 = await lookupPrice({ name: "M Charizard EX", number: "69/106", set: 
 assert.equal(ev69.value, 289.8);
 
 console.log("All billing, webhook and price tests passed.");
+
+// 16. Supabase address normalisation
+const { normalizeSupabaseUrl } = await import("../src/lib/supabaseUrl.js");
+const ref = "abcdefghijklmnopqrst";
+for (const input of [
+  `https://${ref}.supabase.co`, `https://${ref}.supabase.co/`, `https://${ref}.supabase.co/rest/v1/`,
+  `${ref}.supabase.co`, ` https://${ref}.supabase.co/auth/v1 `, `https://supabase.com/dashboard/project/${ref}/settings/api`, ref,
+]) assert.equal(normalizeSupabaseUrl(input), `https://${ref}.supabase.co`, input);
+assert.throws(() => normalizeSupabaseUrl(""));
+assert.throws(() => normalizeSupabaseUrl("http://example.com"));
+console.log("Supabase URL normalisation tests passed.");

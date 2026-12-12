@@ -1,29 +1,27 @@
 import { createClient } from "@supabase/supabase-js";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config.js";
+import { SUPABASE_ANON_KEY } from "./config.js";
+import { normalizeSupabaseUrl } from "./supabaseUrl.js";
 
 // The anon/publishable key is safe in the browser: Row-Level Security decides what each user can touch.
 // A bad setting must never crash the whole app, so problems are reported as CONFIG_ERROR instead.
 export let CONFIG_ERROR = "";
 let client = null;
+let origin = "";
 
-if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+const RAW_URL = import.meta.env.VITE_SUPABASE_URL;
+
+if (RAW_URL && SUPABASE_ANON_KEY) {
   try {
-    const u = new URL(SUPABASE_URL);
-    if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") {
-      throw new Error("must start with https://");
-    }
-    if (u.pathname !== "/" && u.pathname !== "") {
-      throw new Error("should be only the project address, like https://abcd1234.supabase.co (no /rest/v1 or other path)");
-    }
-    client = createClient(u.origin, SUPABASE_ANON_KEY, {
+    origin = normalizeSupabaseUrl(RAW_URL);
+    client = createClient(origin, SUPABASE_ANON_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
     });
   } catch (e) {
-    CONFIG_ERROR = `VITE_SUPABASE_URL ${e?.message?.startsWith("must") || e?.message?.startsWith("should") ? e.message : "isn't a valid web address (it should look like https://abcd1234.supabase.co)"}.`;
+    CONFIG_ERROR = `VITE_SUPABASE_URL ${e?.message || "is invalid"}.`;
     console.error("Supabase setup failed:", e);
   }
 } else {
-  CONFIG_ERROR = `Missing ${[!SUPABASE_URL && "VITE_SUPABASE_URL", !SUPABASE_ANON_KEY && "VITE_SUPABASE_ANON_KEY"].filter(Boolean).join(" and ")}.`;
+  CONFIG_ERROR = `Missing ${[!RAW_URL && "VITE_SUPABASE_URL", !SUPABASE_ANON_KEY && "VITE_SUPABASE_ANON_KEY"].filter(Boolean).join(" and ")}.`;
 }
 
 export const supabase = client;
@@ -34,11 +32,9 @@ export const supabase = client;
  */
 export async function checkSupabase() {
   if (!client) return CONFIG_ERROR;
-  const host = new URL(SUPABASE_URL).host;
+  const host = new URL(origin).host;
   try {
-    const res = await fetch(`${new URL(SUPABASE_URL).origin}/auth/v1/health`, {
-      headers: { apikey: SUPABASE_ANON_KEY },
-    });
+    const res = await fetch(`${origin}/auth/v1/health`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (res.status === 401 || res.status === 403) {
       return `The database at ${host} rejected the key in VITE_SUPABASE_ANON_KEY. Use the project's anon / publishable key.`;
     }
@@ -47,6 +43,6 @@ export async function checkSupabase() {
     }
     return "";
   } catch {
-    return `Can't reach the database at ${host}. Check that VITE_SUPABASE_URL is exactly your Supabase Project URL (https://<project-ref>.supabase.co) and that the project isn't paused.`;
+    return `Can't reach the database at ${host}. Check that VITE_SUPABASE_URL is your Supabase Project URL (https://<project-ref>.supabase.co) and that the project isn't paused.`;
   }
 }
