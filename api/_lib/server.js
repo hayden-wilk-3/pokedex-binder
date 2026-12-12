@@ -23,13 +23,7 @@ let admin;
 /** Supabase client with the service-role key: bypasses RLS, so use it only on the server. */
 export function supabaseAdmin() {
   if (!admin) {
-    let url;
-    try {
-      url = normalizeSupabaseUrl(env("SUPABASE_URL"));
-    } catch (e) {
-      throw new HttpError(500, `SUPABASE_URL ${e.message}.`);
-    }
-    admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY").trim(), {
+    admin = createClient(supabaseOrigin(), env("SUPABASE_SERVICE_ROLE_KEY").trim(), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
   }
@@ -54,19 +48,57 @@ export function appUrl(request) {
   return new URL(request.url).origin;
 }
 
-/** Verify the caller's Supabase session (Authorization: Bearer <access token>). */
+function supabaseOrigin() {
+  try {
+    return normalizeSupabaseUrl(env("SUPABASE_URL", { optional: true }) || env("VITE_SUPABASE_URL"));
+  } catch (e) {
+    throw new HttpError(500, `SUPABASE_URL ${e.message}.`);
+  }
+}
+
+/**
+ * Verify the caller's Supabase session (Authorization: Bearer <access token>).
+ * Uses Supabase Auth's /user endpoint with the public key, so a sign-in check never depends on the
+ * service-role key being right; problems with server settings are logged and reported separately.
+ */
 export async function requireUser(request) {
   const header = request.headers.get("authorization") || "";
   const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
   if (!token) throw new HttpError(401, "Please sign in.");
-  const { data, error } = await supabaseAdmin().auth.getUser(token);
-  if (error || !data?.user) throw new HttpError(401, "Your session has expired. Please sign in again.");
-  return data.user;
+  const apikey = (env("VITE_SUPABASE_ANON_KEY", { optional: true }) || env("SUPABASE_SERVICE_ROLE_KEY")).trim();
+  let res;
+  try {
+    res = await fetch(`${supabaseOrigin()}/auth/v1/user`, {
+      headers: { apikey, authorization: `Bearer ${token}` },
+    });
+  } catch (e) {
+    console.error("requireUser: can't reach Supabase Auth:", e?.message);
+    throw new HttpError(503, "The sign-in server can't be reached right now. Please try again.");
+  }
+  if (res.status === 401 || res.status === 403) {
+    const body = await res.text().catch(() => "");
+    // An API-key problem is a server setting, not an expired session.
+    if (/api key|apikey/i.test(body)) {
+      console.error("requireUser: Supabase rejected the API key:", body.slice(0, 200));
+      throw new HttpError(500, "The server's Supabase key is set up wrong. Please contact support.");
+    }
+    throw new HttpError(401, "Your session has expired. Please sign in again.");
+  }
+  if (!res.ok) {
+    console.error("requireUser: unexpected Supabase Auth response", res.status);
+    throw new HttpError(503, "The sign-in server had a problem. Please try again.");
+  }
+  const user = await res.json();
+  if (!user?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
+  return user;
 }
 
 export async function getProfile(userId) {
   const { data, error } = await supabaseAdmin().from("profiles").select("*").eq("id", userId).maybeSingle();
-  if (error) throw new HttpError(500, "Couldn't load your account.");
+  if (error) {
+    console.error("getProfile failed:", error.message, error.code);
+    throw new HttpError(500, "Couldn't load your account.");
+  }
   if (!data) throw new HttpError(404, "Account not found.");
   return data;
 }
@@ -90,7 +122,10 @@ export function handle(fn) {
     try {
       return await fn(request);
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message }, e.status);
+      if (e instanceof HttpError) {
+        if (e.status >= 500) console.error(`${new URL(request.url).pathname}: ${e.message}`);
+        return json({ error: e.message }, e.status);
+      }
       console.error(e);
       return json({ error: "Something went wrong. Please try again." }, 500);
     }
