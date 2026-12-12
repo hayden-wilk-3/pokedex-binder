@@ -27,3 +27,26 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
 }
 
 export const supabase = client;
+
+/**
+ * Confirm the Supabase project can actually be reached. Returns "" when it can, otherwise a message
+ * that names the address being used (the project address is public, so it's safe to show).
+ */
+export async function checkSupabase() {
+  if (!client) return CONFIG_ERROR;
+  const host = new URL(SUPABASE_URL).host;
+  try {
+    const res = await fetch(`${new URL(SUPABASE_URL).origin}/auth/v1/health`, {
+      headers: { apikey: SUPABASE_ANON_KEY },
+    });
+    if (res.status === 401 || res.status === 403) {
+      return `The database at ${host} rejected the key in VITE_SUPABASE_ANON_KEY. Use the project's anon / publishable key.`;
+    }
+    if (!res.ok && res.status >= 500) {
+      return `The database at ${host} isn't responding (error ${res.status}). If the project was just created or paused, wait a minute and reload.`;
+    }
+    return "";
+  } catch {
+    return `Can't reach the database at ${host}. Check that VITE_SUPABASE_URL is exactly your Supabase Project URL (https://<project-ref>.supabase.co) and that the project isn't paused.`;
+  }
+}

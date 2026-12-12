@@ -10,7 +10,7 @@ import { Footer, LegalModal } from "./components/Legal.jsx";
 import { SLOTS_PER_PAGE, makeFormatter, saveFile, seedState, stats as statsOf } from "./lib/collection.js";
 import { CONFIGURED, FREE_CARD_LIMIT } from "./lib/config.js";
 import { ImageContext, resolveWith } from "./lib/images.js";
-import { CONFIG_ERROR, supabase } from "./lib/supabase.js";
+import { CONFIG_ERROR, checkSupabase, supabase } from "./lib/supabase.js";
 import * as cloud from "./lib/cloud.js";
 
 const PRICE_BATCH = 20;
@@ -48,6 +48,12 @@ export default function App() {
   const [paywall, setPaywall] = useState({ open: false, reason: "general" });
   const [legal, setLegal] = useState(null);
   const [toast, notify] = useToast();
+  const [dbProblem, setDbProblem] = useState(CONFIG_ERROR);
+
+  useEffect(() => {
+    if (CONFIG_ERROR || !supabase) return;
+    checkSupabase().then(setDbProblem);
+  }, []);
 
   const userId = session?.user?.id || null;
   const isPro = Boolean(profile?.is_pro);
@@ -416,6 +422,7 @@ export default function App() {
       <div className="wrap">
         <Landing
           configured={CONFIGURED && !CONFIG_ERROR}
+          problem={dbProblem}
           onSignUp={() => setScreen("signup")}
           onSignIn={() => setScreen("signin")}
           onPreview={() => {

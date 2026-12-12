@@ -12,7 +12,7 @@ function Emblem() {
 }
 
 /** Landing page for visitors who aren't signed in. */
-export function Landing({ onSignUp, onSignIn, onPreview, configured }) {
+export function Landing({ onSignUp, onSignIn, onPreview, configured, problem }) {
   return (
     <section className="cover" aria-labelledby="landing-title">
       <Emblem />
@@ -39,9 +39,10 @@ export function Landing({ onSignUp, onSignIn, onPreview, configured }) {
           </button>
         )}
       </div>
-      {!configured && (
+      {(!configured || problem) && (
         <p className="welcome-err" role="alert">
-          This copy of the app isn't connected to its database yet. {CONFIG_ERROR}
+          {!configured ? "This copy of the app isn't connected to its database yet. " : ""}
+          {problem || CONFIG_ERROR}
         </p>
       )}
     </section>

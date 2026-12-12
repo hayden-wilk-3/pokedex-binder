@@ -82,6 +82,8 @@ export default function AuthScreen({ initialMode = "signin", onBack, onShowLegal
       else if (/email not confirmed/i.test(msg)) setError("Confirm your email first. Check your inbox for the link.");
       else if (/already registered/i.test(msg)) setError("That email already has an account. Try signing in.");
       else if (/rate limit/i.test(msg)) setError("Too many attempts. Please wait a minute and try again.");
+      else if (/load failed|failed to fetch|networkerror|network request failed/i.test(msg))
+        setError("Couldn't reach the sign-in server. Check your connection; if it keeps happening, the app's database address may be set up wrong.");
       else setError(msg || "Something went wrong. Please try again.");
     } finally {
       setBusy(false);
