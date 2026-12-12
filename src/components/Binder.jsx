@@ -15,14 +15,14 @@ function useWideSpread() {
   return wide;
 }
 
-function Pocket({ card, fmt, onInspect }) {
+function Pocket({ card, fmt, onInspect, hideValues }) {
   const resolve = useImage();
   if (!card) return <div className="slot empty" aria-label="Empty pocket" />;
   const color = TYPE_COLORS[card.type] || TYPE_COLORS.Colorless;
   const img = resolve(card.image);
   return (
     <div className={"slot" + (card.qty === 0 ? " missing" : "")}>
-      <span className="price">{fmt(card.value)}</span>
+      {!hideValues && <span className="price">{fmt(card.value)}</span>}
       {card.qty > 1 && <span className="qty-badge">×{card.qty}</span>}
       <button
         type="button"
@@ -54,6 +54,7 @@ function Pocket({ card, fmt, onInspect }) {
 
 export default function Binder({
   cards, stats, fmt, tab, setTab, query, setQuery, onInspect, onAdd, onData, onClose, readOnly = false, banner = null,
+  hideValues = false, closeLabel = "Close", onShare,
 }) {
   const wide = useWideSpread();
   const perView = wide ? 2 : 1;
@@ -133,8 +134,12 @@ export default function Binder({
       <div className="top">
         <div className="spine">
           <span>{stats.count} cards</span>
-          <span className="dot" aria-hidden="true">·</span>
-          <span>{fmt(stats.total)}</span>
+          {!hideValues && (
+            <>
+              <span className="dot" aria-hidden="true">·</span>
+              <span>{fmt(stats.total)}</span>
+            </>
+          )}
         </div>
         <div className="top-actions">
           <button
@@ -154,13 +159,18 @@ export default function Binder({
               <button type="button" className="icon-btn" onClick={onAdd} aria-label="Add card">
                 ＋
               </button>
+              {onShare && (
+                <button type="button" className="icon-btn" onClick={onShare} aria-label="Share binder">
+                  ⇪
+                </button>
+              )}
               <button type="button" className="icon-btn" onClick={onData} aria-label="Account, data and sharing">
                 ⚙︎
               </button>
             </>
           )}
           <button type="button" className="ghost" onClick={onClose}>
-            Close
+            {closeLabel}
           </button>
         </div>
       </div>
@@ -222,7 +232,7 @@ export default function Binder({
               <div className="grid">
                 {Array.from({ length: SLOTS_PER_PAGE }, (_, s) => {
                   const card = pockets[(page - 1) * SLOTS_PER_PAGE + s];
-                  return <Pocket key={s} card={card} fmt={fmt} onInspect={onInspect} />;
+                  return <Pocket key={s} card={card} fmt={fmt} onInspect={onInspect} hideValues={hideValues} />;
                 })}
               </div>
             </div>

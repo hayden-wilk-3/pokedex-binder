@@ -25,7 +25,7 @@ function planText(profile) {
 
 export default function DataSharing({
   open, onClose, email, profile, cards, fmt, notify, onSaveFile,
-  onCurrency, onImport, onReset, onLoadSample, onRefreshAll, onUpgrade, onManage, onSignOut, onDeleteAccount,
+  onCurrency, onImport, onReset, onLoadSample, onRefreshAll, onUpgrade, onManage, onSignOut, onDeleteAccount, onShare,
 }) {
   const resolve = useImage();
   const isPro = Boolean(profile?.is_pro);
@@ -164,6 +164,16 @@ export default function DataSharing({
             </button>
           </div>
         </section>
+
+        {onShare && (
+          <section className="ds-card">
+            <h3>Share your binder</h3>
+            <p className="fine">Get a read-only link to send to friends or post online. Free on every plan.</p>
+            <button type="button" className="btn primary" onClick={onShare}>
+              Share settings
+            </button>
+          </section>
+        )}
 
         <section className="ds-card">
           <h3>This binder</h3>

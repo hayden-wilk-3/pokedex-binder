@@ -4,29 +4,62 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/refresh-prices.js": { "maxDuration": 60 },
-    "api/delete-account.js": { "maxDuration": 60 }
+    "api/refresh-prices.js": {
+      "maxDuration": 60
+    },
+    "api/delete-account.js": {
+      "maxDuration": 60
+    }
   },
   "headers": [
     {
       "source": "/sw.js",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
     },
     {
       "source": "/manifest.webmanifest",
-      "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }]
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        }
+      ]
     },
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Permissions-Policy", "value": "camera=(self), geolocation=(), microphone=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), geolocation=(), microphone=()"
+        }
       ]
     }
   ],
   "rewrites": [
-    { "source": "/((?!api/|assets/|icons/|sw.js|workbox-|manifest.webmanifest).*)", "destination": "/index.html" }
+    {
+      "source": "/b/:slug",
+      "destination": "/api/share-page?slug=:slug"
+    },
+    {
+      "source": "/((?!api/|assets/|icons/|sw.js|workbox-|manifest.webmanifest).*)",
+      "destination": "/index.html"
+    }
   ]
 }

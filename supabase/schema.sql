@@ -22,6 +22,10 @@ create table if not exists public.profiles (
   stripe_subscription_id text,
   subscription_status    text,
   current_period_end     timestamptz,
+  share_enabled          boolean not null default false,
+  share_slug             text unique check (share_slug is null or share_slug ~ '^[A-Za-z0-9]{8,32}$'),
+  share_show_values      boolean not null default true,
+  display_name           text check (display_name is null or char_length(display_name) <= 40),
   created_at             timestamptz not null default now(),
   updated_at             timestamptz not null default now()
 );

@@ -173,3 +173,22 @@ for (const input of [
 assert.throws(() => normalizeSupabaseUrl(""));
 assert.throws(() => normalizeSupabaseUrl("http://example.com"));
 console.log("Supabase URL normalisation tests passed.");
+
+// 17. Sharing helpers
+const { newSlug, validSlug, cleanDisplayName, publicCard, injectMeta } = await import("../api/_lib/share.js");
+const slugs = new Set(Array.from({ length: 2000 }, () => newSlug()));
+assert.equal(slugs.size, 2000);
+for (const s of slugs) assert.ok(validSlug(s) && s.length === 10, s);
+assert.equal(validSlug("../etc"), false);
+assert.equal(cleanDisplayName("  <b>Hayden</b>   W  "), "bHayden/b W");
+assert.equal(cleanDisplayName(""), null);
+const pc = publicCard({ id: "1", name: "Mew", note: "secret", psaNote: "x", source: "s", value: 10, psa10: 99, qty: 2, priced: "2026-01-01" }, false);
+assert.equal(pc.note, ""); assert.equal(pc.value, 0); assert.equal(pc.psa10, null); assert.equal(pc.priced, "");
+assert.equal(publicCard({ value: 10, qty: 1, note: "n" }, true).value, 10);
+assert.equal(publicCard({ value: 10, qty: 1, note: "n" }, true).note, "");
+const html = '<html><head><title>X</title><meta name="description" content="d" /></head><body></body></html>';
+const out = injectMeta(html, { title: 'Hayden\'s "best" <binder>', description: "55 cards", url: "https://x/b/abc", image: "https://x/i.png" });
+assert.ok(out.includes('<title>Hayden&#39;s &quot;best&quot; &lt;binder&gt;</title>'));
+assert.ok(out.includes('property="og:image" content="https://x/i.png"'));
+assert.ok(!out.includes("<binder>"));
+console.log("Sharing helper tests passed.");

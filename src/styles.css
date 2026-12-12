@@ -1420,3 +1420,105 @@ label.check input {
   margin: 2px 0 0;
   font-size: 12px;
 }
+
+/* ---------- Sharing ---------- */
+.public-head {
+  text-align: center;
+  margin: 2px 0 8px;
+}
+.public-head h1 {
+  font-size: clamp(20px, 5.5vw, 30px);
+  margin: 0;
+  color: var(--red);
+}
+@media (prefers-color-scheme: dark) {
+  .public-head h1 {
+    color: var(--gold);
+  }
+}
+.public-head p {
+  margin: 2px 0 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+.cover-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  position: relative;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.switch-row input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 52px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--line);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin: 0;
+}
+.switch-row input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+.switch-row input[type="checkbox"]:checked {
+  background: var(--red);
+}
+.switch-row input[type="checkbox"]:checked::after {
+  transform: translateX(22px);
+}
+.fine.block {
+  display: block;
+  margin-top: 2px;
+}
+.link-box input,
+.inline-input input {
+  width: 100%;
+  min-height: var(--tap);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px 10px;
+  font-size: 16px;
+}
+.link-box {
+  margin-top: 12px;
+}
+.inline-input {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.inline-input .btn {
+  flex-shrink: 0;
+}
+.share label.full {
+  display: grid;
+  gap: 2px;
+}
+a.btn.link-as-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: inherit;
+}

@@ -271,3 +271,9 @@ price-matching logic against a recorded API response.
 - **Costs.** Supabase, Vercel and Stripe all have free tiers that cover a small app; Stripe takes a fee per
   payment. Supabase pauses free projects after a week without activity, so upgrade before launch if you expect
   quiet weeks.
+
+## Shareable binder links
+
+Each user can turn on a public, read-only link (`/b/<code>`) from **Share my binder** on the cover or in Account & Data. They choose a display name and whether values are shown. Visitors never see private notes, can't edit anything, and get a "Start mine" sign-up button. Link previews (Open Graph tags) are rendered by `api/share-page.js`.
+
+**One-time setup:** run `supabase/migrations/002_sharing.sql` in the Supabase SQL Editor. Until then, the share panel shows a message asking for it.

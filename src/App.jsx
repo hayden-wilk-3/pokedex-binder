@@ -7,6 +7,8 @@ import DataSharing from "./components/DataSharing.jsx";
 import AuthScreen from "./components/AuthScreen.jsx";
 import Paywall from "./components/Paywall.jsx";
 import { Footer, LegalModal } from "./components/Legal.jsx";
+import PublicBinder from "./components/PublicBinder.jsx";
+import ShareSheet from "./components/ShareSheet.jsx";
 import { SLOTS_PER_PAGE, makeFormatter, saveFile, seedState, stats as statsOf } from "./lib/collection.js";
 import { CONFIGURED, FREE_CARD_LIMIT } from "./lib/config.js";
 import { ImageContext, resolveWith } from "./lib/images.js";
@@ -45,6 +47,11 @@ export default function App() {
   const [form, setForm] = useState({ open: false, id: null });
   const [saving, setSaving] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [publicSlug, setPublicSlug] = useState(() => {
+    const m = window.location.pathname.match(/^\/b\/([A-Za-z0-9]{8,32})\/?$/);
+    return m ? m[1] : null;
+  });
   const [paywall, setPaywall] = useState({ open: false, reason: "general" });
   const [legal, setLegal] = useState(null);
   const [toast, notify] = useToast();
@@ -349,6 +356,29 @@ export default function App() {
     </>
   );
 
+  if (publicSlug) {
+    const leave = (target) => {
+      window.history.pushState(null, "", "/");
+      setPublicSlug(null);
+      setScreen(target);
+    };
+    return (
+      <div className="wrap">
+        <PublicBinder
+          slug={publicSlug}
+          signedIn={Boolean(userId)}
+          onStart={() => leave("signup")}
+          onMine={() => {
+            leave("landing");
+            setIsOpen(true);
+          }}
+        />
+        {footer}
+        {shared}
+      </div>
+    );
+  }
+
   if (session === undefined || (userId && !cards && !loadErr)) {
     return (
       <div className="boot" role="status">
@@ -473,6 +503,7 @@ export default function App() {
             onData={() => setDataOpen(true)}
             onAdd={openAdd}
             onUpgrade={upgrade}
+            onShare={() => setShareOpen(true)}
           />
         ) : (
           <Binder
@@ -486,6 +517,7 @@ export default function App() {
             onInspect={setInspectId}
             onAdd={openAdd}
             onData={() => setDataOpen(true)}
+            onShare={() => setShareOpen(true)}
             onClose={() => setIsOpen(false)}
             banner={
               ["past_due", "unpaid"].includes(profile?.subscription_status) && !profile?.lifetime ? (
@@ -534,8 +566,14 @@ export default function App() {
           onSave={saveCard}
         />
 
+        <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} notify={notify} cardCount={cards.length} />
+
         <DataSharing
           open={dataOpen}
+          onShare={() => {
+            setDataOpen(false);
+            setShareOpen(true);
+          }}
           onClose={() => setDataOpen(false)}
           email={session.user.email}
           profile={profile}

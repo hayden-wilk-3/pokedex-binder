@@ -4,7 +4,7 @@ import { useImage } from "../lib/images.js";
 
 export default function CardDetail({
   card, fmt, onClose, onQty, onEdit, onDelete, readOnly = false, isPro = false,
-  onRefreshPrice, loadHistory, onUpgrade,
+  onRefreshPrice, loadHistory, onUpgrade, hideValues = false,
 }) {
   const resolve = useImage();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -94,21 +94,25 @@ export default function CardDetail({
                 <dd>{card.qty}</dd>
               </>
             )}
-            <dt>Value</dt>
-            <dd>
-              {fmt(card.value)} each · {fmt(card.value * card.qty)} total
-            </dd>
-            <dt>PSA 8</dt>
-            <dd>{g(card.psa8)}</dd>
-            <dt>PSA 9</dt>
-            <dd>{g(card.psa9)}</dd>
-            <dt>PSA 10</dt>
-            <dd>{g(card.psa10)}</dd>
-            <dt>Last priced</dt>
-            <dd>
-              {card.priced || "—"}
-              {card.source ? ` (${card.source})` : ""}
-            </dd>
+            {!hideValues && (
+              <>
+                <dt>Value</dt>
+                <dd>
+                  {fmt(card.value)} each · {fmt(card.value * card.qty)} total
+                </dd>
+                <dt>PSA 8</dt>
+                <dd>{g(card.psa8)}</dd>
+                <dt>PSA 9</dt>
+                <dd>{g(card.psa9)}</dd>
+                <dt>PSA 10</dt>
+                <dd>{g(card.psa10)}</dd>
+                <dt>Last priced</dt>
+                <dd>
+                  {card.priced || "—"}
+                  {card.source ? ` (${card.source})` : ""}
+                </dd>
+              </>
+            )}
             <dt>Pocket</dt>
             <dd>
               Page {card.page}, slot {card.slot}

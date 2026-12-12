@@ -50,7 +50,7 @@ export function Landing({ onSignUp, onSignIn, onPreview, configured, problem }) 
 }
 
 /** Closed-binder cover for a signed-in user. */
-export default function Cover({ stats, fmt, currency, capacity, isPro, onOpen, onData, onAdd, onUpgrade }) {
+export default function Cover({ stats, fmt, currency, capacity, isPro, onOpen, onData, onAdd, onUpgrade, onShare }) {
   const filledPct = capacity ? Math.min(100, (stats.unique / capacity) * 100) : 0;
   const empty = stats.unique === 0;
   return (
@@ -105,9 +105,16 @@ export default function Cover({ stats, fmt, currency, capacity, isPro, onOpen, o
             Go Pro
           </button>
         )}
-        <button type="button" className="cover-link" onClick={onData}>
-          Account &amp; Data
-        </button>
+        <div className="cover-links">
+          {!empty && onShare && (
+            <button type="button" className="cover-link" onClick={onShare}>
+              Share my binder
+            </button>
+          )}
+          <button type="button" className="cover-link" onClick={onData}>
+            Account &amp; Data
+          </button>
+        </div>
       </div>
     </section>
   );
