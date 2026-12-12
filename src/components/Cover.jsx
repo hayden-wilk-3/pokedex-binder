@@ -1,16 +1,63 @@
-import { BLANK_STARTER } from "../lib/collection.js";
+import { APP_NAME, FREE_CARD_LIMIT } from "../lib/config.js";
+import { HAS_SEED } from "../lib/collection.js";
 
-export default function Cover({ stats, fmt, currency, capacity, onOpen, onData, onAdd }) {
+function Emblem() {
+  return (
+    <div className="emblem" aria-hidden="true">
+      <span className="emblem-card" />
+      <span className="emblem-card back" />
+    </div>
+  );
+}
+
+/** Landing page for visitors who aren't signed in. */
+export function Landing({ onSignUp, onSignIn, onPreview, configured }) {
+  return (
+    <section className="cover" aria-labelledby="landing-title">
+      <Emblem />
+      <h1 id="landing-title">{APP_NAME}</h1>
+      <p className="cover-sub lead">
+        A binder for your Pokémon cards that lives in your pocket. Catalogue every card with photos, condition and value,
+        and pick up where you left off on any device.
+      </p>
+      <ul className="landing-points">
+        <li>Free for your first {FREE_CARD_LIMIT} cards</li>
+        <li>Private cloud sync across phone, tablet and computer</li>
+        <li>Pro: unlimited cards, live TCGplayer prices, CSV/JSON export</li>
+      </ul>
+      <div className="cover-actions">
+        <button type="button" className="clasp" onClick={onSignUp} disabled={!configured}>
+          Create free account
+        </button>
+        <button type="button" className="clasp alt" onClick={onSignIn} disabled={!configured}>
+          Sign in
+        </button>
+        {HAS_SEED && (
+          <button type="button" className="cover-link" onClick={onPreview}>
+            Preview a sample binder
+          </button>
+        )}
+      </div>
+      {!configured && (
+        <p className="welcome-err" role="alert">
+          This copy of the app isn't connected to a database yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Closed-binder cover for a signed-in user. */
+export default function Cover({ stats, fmt, currency, capacity, isPro, onOpen, onData, onAdd, onUpgrade }) {
   const filledPct = capacity ? Math.min(100, (stats.unique / capacity) * 100) : 0;
   const empty = stats.unique === 0;
   return (
     <section className="cover" aria-label="Binder cover">
-      <div className="emblem" aria-hidden="true">
-        <span className="emblem-card" />
-        <span className="emblem-card back" />
-      </div>
-      <h1>{BLANK_STARTER ? "Pokédex Binder" : "Pokédex Collector's Binder"}</h1>
-      <p className="cover-sub">Currency: {currency}</p>
+      <Emblem />
+      <h1>{APP_NAME}</h1>
+      <p className="cover-sub">
+        {isPro ? "Pro" : "Free plan"} · {currency}
+      </p>
 
       <div className="stats">
         <div className="stat">
@@ -26,10 +73,8 @@ export default function Cover({ stats, fmt, currency, capacity, onOpen, onData, 
           <span>Most valuable</span>
         </div>
         <div className="stat">
-          <b>
-            {stats.unique} of {capacity}
-          </b>
-          <span>Pockets filled</span>
+          <b>{isPro ? `${stats.unique} of ${capacity}` : `${stats.unique} of ${FREE_CARD_LIMIT}`}</b>
+          <span>{isPro ? "Pockets filled" : "Free pockets used"}</span>
         </div>
       </div>
 
@@ -53,8 +98,13 @@ export default function Cover({ stats, fmt, currency, capacity, onOpen, onData, 
             Add first card
           </button>
         )}
+        {!isPro && (
+          <button type="button" className="clasp alt" onClick={() => onUpgrade("general")}>
+            Go Pro
+          </button>
+        )}
         <button type="button" className="cover-link" onClick={onData}>
-          Data &amp; Sharing
+          Account &amp; Data
         </button>
       </div>
     </section>

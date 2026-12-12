@@ -1,4 +1,4 @@
-import { SEED_CARDS, SEED_CURRENCY, SEED_IMAGES, HAS_SEED } from "@seed";
+import { SEED_CARDS, SEED_CURRENCY, HAS_SEED } from "@seed";
 
 export const SCHEMA_VERSION = 1;
 export const APP_ID = "pokedex-binder";
@@ -67,7 +67,7 @@ const num = (v) => {
 
 const str = (v, max = 2000) => (v === null || v === undefined ? "" : String(v).slice(0, max));
 
-const SAFE_IMAGE = /^(seed:[A-Za-z0-9_-]{1,40}|data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s"'<>]{1,2000})$/;
+const SAFE_IMAGE = /^(seed:[A-Za-z0-9_-]{1,40}|storage:[A-Za-z0-9_\-]{1,64}\/[A-Za-z0-9_.\-]{1,200}|data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s"'<>]{1,2000})$/;
 
 export function cleanImage(v) {
   if (typeof v !== "string") return null;
@@ -75,11 +75,6 @@ export function cleanImage(v) {
   return SAFE_IMAGE.test(s) ? s : null;
 }
 
-export function resolveImage(image) {
-  if (!image) return null;
-  if (image.startsWith("seed:")) return SEED_IMAGES[image.slice(5)] || null;
-  return image;
-}
 
 /** Coerce any card-like object into the full card schema. */
 export function normalizeCard(raw, fallbackId) {
@@ -88,7 +83,7 @@ export function normalizeCard(raw, fallbackId) {
   const page = Math.round(Number(c.page)) || null;
   const slot = Math.round(Number(c.slot)) || null;
   return {
-    id: str(c.id || fallbackId || "", 20),
+    id: str(c.id || fallbackId || "", 64),
     name: str(c.name, 120) || "Unnamed card",
     pokemon: str(c.pokemon, 120),
     type: TYPES.includes(c.type) ? c.type : "Colorless",
@@ -307,12 +302,12 @@ async function blobToDataURL(blob) {
   });
 }
 
-/** Replace seed:xxx photo references with embedded data URLs so an export works on any build. */
-export async function embedSeedPhotos(cards) {
+/** Replace seed:/storage: photo references with embedded data URLs so an export opens anywhere. */
+export async function embedPhotos(cards, resolve) {
   const out = [];
   for (const c of cards) {
-    if (c.image && c.image.startsWith("seed:")) {
-      const url = resolveImage(c.image);
+    if (c.image && (c.image.startsWith("seed:") || c.image.startsWith("storage:"))) {
+      const url = resolve(c.image);
       if (url) {
         try {
           const res = await fetch(url);

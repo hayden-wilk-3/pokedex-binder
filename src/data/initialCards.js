@@ -1,10 +1,10 @@
-// Seed data for the Pokédex Collector's Binder.
-// This is the catalog built in chat (exported from the original binder artifact on 2026-12-12).
-// It is loaded into IndexedDB ONLY when no saved binder exists yet, or when you tap
-// "Restore my seed cards" in Data & Sharing. Your edits are never overwritten automatically.
+// Sample collection for the Collector's Binder.
+// The sample collection (exported from the original binder artifact on 2026-12-12).
+// Signed-out visitors can browse it read-only with "Preview a sample binder", and Pro users can
+// copy it into their own account from Account & Data → Add sample collection.
 //
-// image: "seed:<id>" points at src/assets/cards/<id>.jpg (bundled below). User-added photos are
-// stored as data: URLs inside the card instead.
+// image: "seed:<id>" points at src/assets/cards/<id>.jpg (bundled below). Users' own photos are
+// stored privately in Supabase Storage instead.
 //
 // When the app is built with VITE_BLANK_STARTER=true, vite.config.js swaps this module for
 // emptySeed.js, so neither these cards nor their photos end up in the starter build.

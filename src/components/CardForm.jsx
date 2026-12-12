@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal.jsx";
-import { CONDITIONS, TYPES, emptyCard, normalizeCard, photoToDataURL, resolveImage, today } from "../lib/collection.js";
+import { CONDITIONS, TYPES, emptyCard, normalizeCard, photoToDataURL, today } from "../lib/collection.js";
+import { useImage } from "../lib/images.js";
 
 const toInput = (v) => (v === null || v === undefined ? "" : String(v));
 
-export default function CardForm({ open, card, onCancel, onSave }) {
+export default function CardForm({ open, card, onCancel, onSave, saving = false }) {
+  const resolve = useImage();
   const [f, setF] = useState(() => card || emptyCard());
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,6 +48,7 @@ export default function CardForm({ open, card, onCancel, onSave }) {
     const clean = normalizeCard({ ...f, name: String(f.name).trim() });
     if (card) {
       clean.id = card.id;
+      clean.entry = card.entry;
       clean.page = card.page;
       clean.slot = card.slot;
     }
@@ -53,7 +56,7 @@ export default function CardForm({ open, card, onCancel, onSave }) {
   };
 
   const conditions = CONDITIONS.includes(f.condition) || !f.condition ? CONDITIONS : [f.condition, ...CONDITIONS];
-  const preview = resolveImage(f.image);
+  const preview = resolve(f.image);
 
   return (
     <Modal
@@ -65,8 +68,8 @@ export default function CardForm({ open, card, onCancel, onSave }) {
           <button type="button" className="btn" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" form="card-form" className="btn primary" disabled={busy}>
-            {editing ? "Save changes" : "Add to binder"}
+          <button type="submit" form="card-form" className="btn primary" disabled={busy || saving}>
+            {saving ? "Saving…" : editing ? "Save changes" : "Add to binder"}
           </button>
         </div>
       }

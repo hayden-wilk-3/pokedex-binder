@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  SLOTS_PER_PAGE, TABS, TYPE_COLORS, TYPE_ICON, layoutPockets, resolveImage,
-} from "../lib/collection.js";
+import { SLOTS_PER_PAGE, TABS, TYPE_COLORS, TYPE_ICON, layoutPockets } from "../lib/collection.js";
+import { useImage } from "../lib/images.js";
 
 function useWideSpread() {
   const query = "(min-width: 760px), (orientation: landscape) and (min-width: 560px)";
@@ -17,9 +16,10 @@ function useWideSpread() {
 }
 
 function Pocket({ card, fmt, onInspect }) {
+  const resolve = useImage();
   if (!card) return <div className="slot empty" aria-label="Empty pocket" />;
   const color = TYPE_COLORS[card.type] || TYPE_COLORS.Colorless;
-  const img = resolveImage(card.image);
+  const img = resolve(card.image);
   return (
     <div className={"slot" + (card.qty === 0 ? " missing" : "")}>
       <span className="price">{fmt(card.value)}</span>
@@ -53,7 +53,7 @@ function Pocket({ card, fmt, onInspect }) {
 }
 
 export default function Binder({
-  cards, stats, fmt, tab, setTab, query, setQuery, onInspect, onAdd, onData, onClose,
+  cards, stats, fmt, tab, setTab, query, setQuery, onInspect, onAdd, onData, onClose, readOnly = false, banner = null,
 }) {
   const wide = useWideSpread();
   const perView = wide ? 2 : 1;
@@ -149,17 +149,23 @@ export default function Binder({
           >
             🔍
           </button>
-          <button type="button" className="icon-btn" onClick={onAdd} aria-label="Add card">
-            ＋
-          </button>
-          <button type="button" className="icon-btn" onClick={onData} aria-label="Data and sharing">
-            ⚙︎
-          </button>
+          {!readOnly && (
+            <>
+              <button type="button" className="icon-btn" onClick={onAdd} aria-label="Add card">
+                ＋
+              </button>
+              <button type="button" className="icon-btn" onClick={onData} aria-label="Account, data and sharing">
+                ⚙︎
+              </button>
+            </>
+          )}
           <button type="button" className="ghost" onClick={onClose}>
             Close
           </button>
         </div>
       </div>
+
+      {banner}
 
       {searchOpen && (
         <div className="search">
@@ -234,9 +240,9 @@ export default function Binder({
         </button>
       </nav>
 
-      {cards.length === 0 && (
+      {cards.length === 0 && !readOnly && (
         <p className="msg">
-          Every pocket is empty. Tap <b>＋</b> to add your first card, or import a binder in <b>Data &amp; Sharing</b>.
+          Every pocket is empty. Tap <b>＋</b> to add your first card, or import a binder from <b>⚙︎</b>.
         </p>
       )}
       {cards.length > 0 && query && shown === 0 && <p className="msg">No cards match “{query}”.</p>}
